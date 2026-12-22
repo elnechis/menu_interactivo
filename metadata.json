@@ -1,0 +1,6 @@
+{
+  "name": "Juancho Pizza & Tradición",
+  "description": "Menú digital interactivo, carrito de compras con observaciones y pedidos por WhatsApp para Juancho Pizza & Tradición, con panel administrativo y soporte MySQL.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
