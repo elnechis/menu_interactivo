@@ -25,7 +25,11 @@ import type {
   Product,
   StoreSettings,
 } from '../types/menu.ts';
-import { getCategoryFallbackImage, resolveProductImage } from '../utils/categoryImages.ts';
+import {
+  getCategoryFallbackImage,
+  resolveProductImage,
+  sanitizeClientImageUrl,
+} from '../utils/categoryImages.ts';
 import { formatCOP, modalityLabel, paymentLabel } from '../utils/format.ts';
 
 interface AdminPanelProps {
@@ -1108,7 +1112,8 @@ export function AdminPanel({ onMenuMutated }: AdminPanelProps) {
                     selectedCat?.slug ?? '',
                     selectedCat?.name ?? ''
                   );
-                  const previewSrc = productForm.imageUrl.trim() || fallbackSrc;
+                  const previewSrc =
+                    sanitizeClientImageUrl(productForm.imageUrl) || fallbackSrc;
                   return (
                     <div className="border border-kraft/15 bg-canvas/60 rounded-xl p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">

@@ -27,17 +27,48 @@ function getEnvAdminCreds(): { username: string; password: string } | null {
   return null;
 }
 
+const AUTH_WINDOW_MS = 15 * 60 * 1000;
+const AUTH_MAX_ATTEMPTS = 15;
+const authAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function checkAuthRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = authAttempts.get(ip);
+  if (!entry || entry.resetAt <= now) {
+    authAttempts.set(ip, { count: 1, resetAt: now + AUTH_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= AUTH_MAX_ATTEMPTS) {
+    return false;
+  }
+  entry.count += 1;
+  return true;
+}
+
 async function startServer(): Promise<void> {
   await repo.init();
 
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
 
   const uploadsDir = path.resolve(process.cwd(), 'public', 'uploads');
   if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
-  app.use('/uploads', express.static(uploadsDir));
+  app.use(
+    '/uploads',
+    express.static(uploadsDir, {
+      setHeaders: (res) => {
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+      },
+    })
+  );
 
   app.post(
     '/api/admin/upload-image',
@@ -235,6 +266,11 @@ async function startServer(): Promise<void> {
 
   app.post('/api/admin/auth/setup', async (req, res) => {
     try {
+      const clientIp = req.ip || 'unknown';
+      if (!checkAuthRateLimit(clientIp)) {
+        res.status(429).json({ error: 'Demasiados intentos. Espera unos minutos antes de reintentar.' });
+        return;
+      }
       if (getEnvAdminCreds()) {
         res.status(403).json({ error: 'Las credenciales de administrador están definidas por entorno.' });
         return;
@@ -265,6 +301,11 @@ async function startServer(): Promise<void> {
 
   app.post('/api/admin/auth/login', async (req, res) => {
     try {
+      const clientIp = req.ip || 'unknown';
+      if (!checkAuthRateLimit(clientIp)) {
+        res.status(429).json({ error: 'Demasiados intentos fallidos. Intenta nuevamente en 15 minutos.' });
+        return;
+      }
       const username = String(req.body?.username ?? '').trim();
       const password = String(req.body?.password ?? '');
       if (!username || !password) {

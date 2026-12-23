@@ -34,9 +34,32 @@ export function getCategoryFallbackImage(categorySlug: string, categoryName = ''
   return PIZZA_IMG;
 }
 
+export function sanitizeClientImageUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (
+    trimmed.startsWith('/uploads/') ||
+    trimmed.startsWith('/api/uploads/') ||
+    trimmed.startsWith('/src/assets/')
+  ) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Reject malformed or non-HTTP(S) schemes such as javascript: or data:
+  }
+  return '';
+}
+
 export function resolveProductImage(product: Pick<Product, 'imageUrl' | 'categorySlug' | 'categoryName'>): string {
-  if (product.imageUrl && product.imageUrl.trim().length > 0) {
-    return product.imageUrl.trim();
+  const safeUrl = sanitizeClientImageUrl(product.imageUrl || '');
+  if (safeUrl) {
+    return safeUrl;
   }
   return getCategoryFallbackImage(product.categorySlug, product.categoryName);
 }
+
