@@ -300,7 +300,7 @@ export function Storefront({
                           ¿Antojo de dos sabores? Arma tu pizza mitad y mitad
                         </p>
                         <p className="text-xs sm:text-sm text-kraft">
-                          Disponible en Small, Medium y Large · Combinas cualquier par de sabores y se cobra la mitad más costosa
+                          Disponible en Small, Medium y Large · Eliges dos sabores y sumas la mitad de cada pizza
                         </p>
                       </div>
                       <button

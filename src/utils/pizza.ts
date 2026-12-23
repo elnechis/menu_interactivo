@@ -45,3 +45,11 @@ export function findVariantBySizeName(
 export function formatHalfAndHalfName(firstPizzaName: string, secondPizzaName: string): string {
   return `Mitad ${firstPizzaName.trim()} / Mitad ${secondPizzaName.trim()}`;
 }
+
+export function computeHalfPizzaPrice(fullPrice: number): number {
+  return Math.round(fullPrice / 2);
+}
+
+export function computeHalfAndHalfPrice(firstFullPrice: number, secondFullPrice: number): number {
+  return computeHalfPizzaPrice(firstFullPrice) + computeHalfPizzaPrice(secondFullPrice);
+}

@@ -2,7 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Search, X } from 'lucide-react';
 import type { Product, ProductVariant } from '../types/menu.ts';
 import { formatCOP } from '../utils/format.ts';
-import { findVariantBySizeName, getPizzaSizeOptions } from '../utils/pizza.ts';
+import {
+  computeHalfAndHalfPrice,
+  computeHalfPizzaPrice,
+  findVariantBySizeName,
+  getPizzaSizeOptions,
+} from '../utils/pizza.ts';
 
 interface HalfPizzaModalProps {
   open: boolean;
@@ -110,7 +115,9 @@ export function HalfPizzaModal({
     firstPizza && secondPizza && firstVariant && secondVariant && firstPizza.id !== secondPizza.id
   );
   const appliedPrice =
-    firstVariant && secondVariant ? Math.max(firstVariant.price, secondVariant.price) : 0;
+    firstVariant && secondVariant
+      ? computeHalfAndHalfPrice(firstVariant.price, secondVariant.price)
+      : 0;
 
   const handleConfirm = (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,7 +146,7 @@ export function HalfPizzaModal({
               Arma tu Pizza Mitad y Mitad
             </h2>
             <p className="text-xs sm:text-sm text-kraft">
-              Combina dos sabores diferentes en cualquier tamaño · Se cobra la mitad más costosa
+              Combina dos sabores diferentes en cualquier tamaño · Pagas la mitad de cada pizza sumadas
             </p>
           </div>
           <button
@@ -208,8 +215,15 @@ export function HalfPizzaModal({
                   <p className="font-semibold text-espresso truncate">
                     {firstPizza ? firstPizza.name : 'Sin seleccionar'}
                   </p>
-                  <p className="tabular-nums text-kraft text-xs mt-0.5">
-                    {firstVariant ? formatCOP(firstVariant.price) : '—'}
+                  <p className="tabular-nums text-xs mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                    <span className="font-semibold text-espresso">
+                      {firstVariant ? formatCOP(computeHalfPizzaPrice(firstVariant.price)) : '—'}
+                    </span>
+                    {firstVariant && (
+                      <span className="text-[11px] text-kraft">
+                        (completa {formatCOP(firstVariant.price)})
+                      </span>
+                    )}
                   </p>
                 </div>
 
@@ -218,8 +232,15 @@ export function HalfPizzaModal({
                   <p className="font-semibold text-espresso truncate">
                     {secondPizza ? secondPizza.name : 'Sin seleccionar'}
                   </p>
-                  <p className="tabular-nums text-kraft text-xs mt-0.5">
-                    {secondVariant ? formatCOP(secondVariant.price) : '—'}
+                  <p className="tabular-nums text-xs mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                    <span className="font-semibold text-espresso">
+                      {secondVariant ? formatCOP(computeHalfPizzaPrice(secondVariant.price)) : '—'}
+                    </span>
+                    {secondVariant && (
+                      <span className="text-[11px] text-kraft">
+                        (completa {formatCOP(secondVariant.price)})
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
@@ -287,10 +308,17 @@ export function HalfPizzaModal({
                             {isSameAsSecond ? ' · Elegida en Mitad 2' : ''}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-xs font-semibold tabular-nums text-espresso">
-                            {variant ? formatCOP(variant.price) : '—'}
-                          </span>
+                        <div className="flex items-center gap-2 shrink-0 text-right">
+                          <div>
+                            <span className="block text-xs font-semibold tabular-nums text-espresso">
+                              {variant ? formatCOP(computeHalfPizzaPrice(variant.price)) : '—'}
+                            </span>
+                            {variant && (
+                              <span className="block text-[10px] tabular-nums text-kraft">
+                                mitad
+                              </span>
+                            )}
+                          </div>
                           {isSelected && <Check className="w-4 h-4 text-tomato shrink-0" />}
                         </div>
                       </button>
@@ -330,10 +358,17 @@ export function HalfPizzaModal({
                             {isSameAsFirst ? ' · Elegida en Mitad 1' : ''}
                           </p>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-xs font-semibold tabular-nums text-espresso">
-                            {variant ? formatCOP(variant.price) : '—'}
-                          </span>
+                        <div className="flex items-center gap-2 shrink-0 text-right">
+                          <div>
+                            <span className="block text-xs font-semibold tabular-nums text-espresso">
+                              {variant ? formatCOP(computeHalfPizzaPrice(variant.price)) : '—'}
+                            </span>
+                            {variant && (
+                              <span className="block text-[10px] tabular-nums text-kraft">
+                                mitad
+                              </span>
+                            )}
+                          </div>
                           {isSelected && <Check className="w-4 h-4 text-tomato shrink-0" />}
                         </div>
                       </button>

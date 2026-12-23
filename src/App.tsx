@@ -12,7 +12,7 @@ import type {
   ProductVariant,
   StoreSettings,
 } from './types/menu.ts';
-import { formatHalfAndHalfName } from './utils/pizza.ts';
+import { computeHalfAndHalfPrice, formatHalfAndHalfName } from './utils/pizza.ts';
 
 const CART_STORAGE_KEY = 'juancho_cart_v1';
 
@@ -160,7 +160,7 @@ export default function App() {
     secondVariant: ProductVariant,
     notes: string
   ) => {
-    const unitPrice = Math.max(firstVariant.price, secondVariant.price);
+    const unitPrice = computeHalfAndHalfPrice(firstVariant.price, secondVariant.price);
     const cleanNotes = notes.trim();
     const sortedPair =
       firstPizza.id <= secondPizza.id

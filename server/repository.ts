@@ -23,6 +23,7 @@ import type {
   StoreSettings,
 } from '../src/types/menu.ts';
 import {
+  computeHalfAndHalfPrice,
   findVariantBySizeName,
   formatHalfAndHalfName,
   isHalfAndHalfEligiblePizza,
@@ -688,7 +689,7 @@ class MenuRepository {
         }
         productName = formatHalfAndHalfName(product.name, secondProduct.name).slice(0, 150);
         variantName = firstVariant.name;
-        unitPrice = Math.max(firstVariant.price, secondVariant.price);
+        unitPrice = computeHalfAndHalfPrice(firstVariant.price, secondVariant.price);
       } else if (product.hasVariants) {
         const variant = product.variants.find((v) => v.id === item.variantId);
         if (!variant) {
