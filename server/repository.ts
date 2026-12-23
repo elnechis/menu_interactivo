@@ -22,6 +22,11 @@ import type {
   ProductVariant,
   StoreSettings,
 } from '../src/types/menu.ts';
+import {
+  findVariantBySizeName,
+  formatHalfAndHalfName,
+  isHalfAndHalfEligiblePizza,
+} from '../src/utils/pizza.ts';
 
 interface AdminUserRow {
   id: number;
@@ -652,10 +657,39 @@ class MenuRepository {
         throw new Error(`El producto solicitado no está disponible en este momento.`);
       }
       const qty = Math.max(1, Math.min(99, Math.floor(Number(item.quantity))));
+      let productName = product.name;
       let unitPrice = product.price;
       let variantName: string | null = null;
 
-      if (product.hasVariants) {
+      if (item.secondProductId) {
+        const secondProduct = productMap.get(item.secondProductId);
+        if (!secondProduct || !secondProduct.available) {
+          throw new Error('La segunda mitad de pizza solicitada no está disponible.');
+        }
+        if (!isHalfAndHalfEligiblePizza(product) || !isHalfAndHalfEligiblePizza(secondProduct)) {
+          throw new Error('Solo puedes combinar dos sabores de pizzas disponibles.');
+        }
+        if (product.id === secondProduct.id) {
+          throw new Error('Selecciona dos sabores diferentes para armar tu pizza mitad y mitad.');
+        }
+        const firstVariant = product.variants.find((v) => v.id === item.variantId);
+        if (!firstVariant) {
+          throw new Error(`Debes seleccionar un tamaño válido para ${product.name}.`);
+        }
+        const secondVariant =
+          item.secondVariantId !== null && item.secondVariantId !== undefined
+            ? secondProduct.variants.find((v) => v.id === item.secondVariantId) ?? null
+            : findVariantBySizeName(secondProduct, firstVariant.name);
+        if (
+          !secondVariant ||
+          secondVariant.name.trim().toLowerCase() !== firstVariant.name.trim().toLowerCase()
+        ) {
+          throw new Error('Ambas mitades de la pizza deben corresponder al mismo tamaño.');
+        }
+        productName = formatHalfAndHalfName(product.name, secondProduct.name).slice(0, 150);
+        variantName = firstVariant.name;
+        unitPrice = Math.max(firstVariant.price, secondVariant.price);
+      } else if (product.hasVariants) {
         const variant = product.variants.find((v) => v.id === item.variantId);
         if (!variant) {
           throw new Error(`Debes seleccionar un tamaño válido para ${product.name}.`);
@@ -668,7 +702,7 @@ class MenuRepository {
       subtotal += lineTotal;
       resolvedItems.push({
         productId: product.id,
-        productName: product.name,
+        productName,
         variantName,
         quantity: qty,
         unitPrice,

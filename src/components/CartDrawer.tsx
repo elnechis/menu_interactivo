@@ -150,6 +150,8 @@ export function CartDrawer({
           items: items.map((it) => ({
             productId: it.productId,
             variantId: it.variantId,
+            secondProductId: it.secondProductId ?? null,
+            secondVariantId: it.secondVariantId ?? null,
             quantity: it.quantity,
             notes: it.notes.trim(),
           })),

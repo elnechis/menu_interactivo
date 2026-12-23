@@ -237,6 +237,14 @@ async function startServer(): Promise<void> {
         items: body.items.map((it) => ({
           productId: Number(it.productId),
           variantId: it.variantId !== null && it.variantId !== undefined ? Number(it.variantId) : null,
+          secondProductId:
+            it.secondProductId !== null && it.secondProductId !== undefined
+              ? Number(it.secondProductId)
+              : null,
+          secondVariantId:
+            it.secondVariantId !== null && it.secondVariantId !== undefined
+              ? Number(it.secondVariantId)
+              : null,
           quantity: Number(it.quantity),
           notes: String(it.notes ?? '').trim().slice(0, 250),
         })),

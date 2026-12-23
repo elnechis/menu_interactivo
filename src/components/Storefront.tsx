@@ -3,6 +3,7 @@ import {
   ChevronDown,
   MapPin,
   Phone,
+  PieChart,
   Search,
   ShoppingBag,
   Store,
@@ -11,8 +12,10 @@ import {
   UtensilsCrossed,
   X,
 } from 'lucide-react';
-import type { Category, Product, StoreSettings } from '../types/menu.ts';
+import type { Category, Product, ProductVariant, StoreSettings } from '../types/menu.ts';
 import { formatCOP } from '../utils/format.ts';
+import { isHalfAndHalfEligiblePizza, isPizzaCategory } from '../utils/pizza.ts';
+import { HalfPizzaModal } from './HalfPizzaModal.tsx';
 import { JuanchoEmblem } from './JuanchoEmblem.tsx';
 import { ProductCard } from './ProductCard.tsx';
 
@@ -27,6 +30,13 @@ interface StorefrontProps {
   focusedCategorySlug?: string | null;
   onClearFocusedCategory?: () => void;
   onAddToCart: (product: Product, variantId: number | null, notes: string) => void;
+  onAddHalfAndHalf: (
+    firstPizza: Product,
+    firstVariant: ProductVariant,
+    secondPizza: Product,
+    secondVariant: ProductVariant,
+    notes: string
+  ) => void;
   onOpenCart: () => void;
   onNavigateAdmin: () => void;
 }
@@ -50,6 +60,7 @@ export function Storefront({
   focusedCategorySlug,
   onClearFocusedCategory,
   onAddToCart,
+  onAddHalfAndHalf,
   onOpenCart,
   onNavigateAdmin,
 }: StorefrontProps) {
@@ -57,6 +68,11 @@ export function Storefront({
   const [searchQuery, setSearchQuery] = useState('');
   const [previewPhoto, setPreviewPhoto] = useState<PhotoPreviewState | null>(null);
   const [previewImgFailed, setPreviewImgFailed] = useState(false);
+  const [halfModal, setHalfModal] = useState<{
+    open: boolean;
+    initialFirstPizza: Product | null;
+    initialVariantId: number | null;
+  }>({ open: false, initialFirstPizza: null, initialVariantId: null });
 
   const scrollTimerRef = useRef<number | null>(null);
   const initializedRef = useRef(false);
@@ -149,6 +165,27 @@ export function Storefront({
   const handleOpenPreview = (product: Product, imageUrl: string) => {
     setPreviewImgFailed(false);
     setPreviewPhoto({ product, imageUrl });
+  };
+
+  const eligiblePizzas = useMemo(
+    () => products.filter(isHalfAndHalfEligiblePizza),
+    [products]
+  );
+
+  const firstPizzaCatId = useMemo(
+    () =>
+      groupedCategories.find((g) =>
+        isPizzaCategory(g.category.slug, g.category.name)
+      )?.category.id ?? null,
+    [groupedCategories]
+  );
+
+  const handleOpenHalfModal = (product: Product | null, variantId: number | null) => {
+    setHalfModal({
+      open: true,
+      initialFirstPizza: product,
+      initialVariantId: variantId,
+    });
   };
 
   return (
@@ -251,71 +288,96 @@ export function Storefront({
           <div className="space-y-2.5">
             {groupedCategories.map(({ category, items }) => {
               const isOpen = isSearching || expandedCategoryId === category.id;
+              const showHalfBannerHere =
+                eligiblePizzas.length >= 2 && category.id === firstPizzaCatId;
 
               return (
-                <div
-                  key={category.id}
-                  id={`cat-section-${category.id}`}
-                  className="bg-surface border border-kraft/18 rounded-xl overflow-hidden scroll-mt-20"
-                >
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={`cat-panel-${category.id}`}
-                    onClick={() => toggleCategory(category.id)}
-                    className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-4 text-left transition-colors duration-200 cursor-pointer ${
-                      isOpen ? 'bg-surface-muted/70' : 'hover:bg-surface-muted/40'
-                    }`}
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                        <h3 className="font-display text-lg sm:text-xl font-bold text-espresso">
-                          {category.name}
-                        </h3>
-                        <span className="text-xs text-kraft tabular-nums">
-                          {items.length} {items.length === 1 ? 'opción' : 'opciones'}
-                        </span>
-                      </div>
-                      {category.description && (
-                        <p className="text-xs sm:text-sm text-kraft truncate mt-0.5">
-                          {category.description}
+                <div key={category.id} className="space-y-2.5">
+                  {showHalfBannerHere && (
+                    <div className="bg-surface-muted/80 border border-kraft/20 rounded-xl px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-0.5">
+                        <p className="font-display text-base sm:text-lg font-bold text-espresso">
+                          ¿Antojo de dos sabores? Arma tu pizza mitad y mitad
                         </p>
-                      )}
+                        <p className="text-xs sm:text-sm text-kraft">
+                          Disponible en Small, Medium y Large · Combinas cualquier par de sabores y se cobra la mitad más costosa
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenHalfModal(null, null)}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-espresso hover:bg-tomato rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <PieChart className="w-4 h-4 shrink-0" />
+                        <span>Armar mitad y mitad</span>
+                      </button>
                     </div>
-
-                    <ChevronDown
-                      className={`w-5 h-5 text-kraft shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                        isOpen ? 'rotate-180 text-tomato' : ''
-                      }`}
-                    />
-                  </button>
+                  )}
 
                   <div
-                    id={`cat-panel-${category.id}`}
-                    aria-hidden={!isOpen}
-                    className={`grid transition-[grid-template-rows,opacity,visibility] duration-[240ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
-                      isOpen
-                        ? 'grid-rows-[1fr] opacity-100 visible'
-                        : 'grid-rows-[0fr] opacity-0 invisible'
-                    }`}
+                    id={`cat-section-${category.id}`}
+                    className="bg-surface border border-kraft/18 rounded-xl overflow-hidden scroll-mt-20"
                   >
-                    <div className="overflow-hidden min-h-0">
-                      <div className="border-t border-kraft/15 divide-y divide-kraft/12">
-                        {items.length === 0 ? (
-                          <p className="px-5 py-4 text-sm text-kraft">
-                            No hay productos disponibles en esta categoría por el momento.
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={`cat-panel-${category.id}`}
+                      onClick={() => toggleCategory(category.id)}
+                      className={`w-full px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-4 text-left transition-colors duration-200 cursor-pointer ${
+                        isOpen ? 'bg-surface-muted/70' : 'hover:bg-surface-muted/40'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                          <h3 className="font-display text-lg sm:text-xl font-bold text-espresso">
+                            {category.name}
+                          </h3>
+                          <span className="text-xs text-kraft tabular-nums">
+                            {items.length} {items.length === 1 ? 'opción' : 'opciones'}
+                          </span>
+                        </div>
+                        {category.description && (
+                          <p className="text-xs sm:text-sm text-kraft truncate mt-0.5">
+                            {category.description}
                           </p>
-                        ) : (
-                          items.map((product) => (
-                            <ProductCard
-                              key={product.id}
-                              product={product}
-                              showGlobalPhotos={settings.showPhotos}
-                              onAddToCart={onAddToCart}
-                              onPreviewImage={handleOpenPreview}
-                            />
-                          ))
                         )}
+                      </div>
+
+                      <ChevronDown
+                        className={`w-5 h-5 text-kraft shrink-0 transition-transform duration-[240ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                          isOpen ? 'rotate-180 text-tomato' : ''
+                        }`}
+                      />
+                    </button>
+
+                    <div
+                      id={`cat-panel-${category.id}`}
+                      aria-hidden={!isOpen}
+                      className={`grid transition-[grid-template-rows,opacity,visibility] duration-[240ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                        isOpen
+                          ? 'grid-rows-[1fr] opacity-100 visible'
+                          : 'grid-rows-[0fr] opacity-0 invisible'
+                      }`}
+                    >
+                      <div className="overflow-hidden min-h-0">
+                        <div className="border-t border-kraft/15 divide-y divide-kraft/12">
+                          {items.length === 0 ? (
+                            <p className="px-5 py-4 text-sm text-kraft">
+                              No hay productos disponibles en esta categoría por el momento.
+                            </p>
+                          ) : (
+                            items.map((product) => (
+                              <ProductCard
+                                key={product.id}
+                                product={product}
+                                showGlobalPhotos={settings.showPhotos}
+                                onAddToCart={onAddToCart}
+                                onPreviewImage={handleOpenPreview}
+                                onOpenHalfAndHalf={handleOpenHalfModal}
+                              />
+                            ))
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -469,6 +531,18 @@ export function Storefront({
           </div>
         </div>
       )}
+
+      {/* Half-and-Half Pizza Builder Modal */}
+      <HalfPizzaModal
+        open={halfModal.open}
+        pizzas={eligiblePizzas}
+        initialFirstPizza={halfModal.initialFirstPizza}
+        initialVariantId={halfModal.initialVariantId}
+        onClose={() =>
+          setHalfModal((prev) => ({ ...prev, open: false }))
+        }
+        onAddHalfAndHalf={onAddHalfAndHalf}
+      />
     </main>
   );
 }

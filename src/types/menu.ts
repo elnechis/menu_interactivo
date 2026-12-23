@@ -70,6 +70,9 @@ export interface CartItem {
   categoryName: string;
   variantId: number | null;
   variantName: string | null;
+  secondProductId?: number | null;
+  secondProductName?: string | null;
+  secondVariantId?: number | null;
   unitPrice: number;
   quantity: number;
   notes: string;
@@ -91,6 +94,8 @@ export interface CreateOrderInput {
   items: Array<{
     productId: number;
     variantId: number | null;
+    secondProductId?: number | null;
+    secondVariantId?: number | null;
     quantity: number;
     notes: string;
   }>;

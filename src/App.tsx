@@ -9,8 +9,10 @@ import type {
   DeliveryZone,
   MenuPayload,
   Product,
+  ProductVariant,
   StoreSettings,
 } from './types/menu.ts';
+import { formatHalfAndHalfName } from './utils/pizza.ts';
 
 const CART_STORAGE_KEY = 'juancho_cart_v1';
 
@@ -151,6 +153,49 @@ export default function App() {
     });
   };
 
+  const handleAddHalfAndHalfToCart = (
+    firstPizza: Product,
+    firstVariant: ProductVariant,
+    secondPizza: Product,
+    secondVariant: ProductVariant,
+    notes: string
+  ) => {
+    const unitPrice = Math.max(firstVariant.price, secondVariant.price);
+    const cleanNotes = notes.trim();
+    const sortedPair =
+      firstPizza.id <= secondPizza.id
+        ? `${firstPizza.id}:${firstVariant.id}-${secondPizza.id}:${secondVariant.id}`
+        : `${secondPizza.id}:${secondVariant.id}-${firstPizza.id}:${firstVariant.id}`;
+    const key = `half::${sortedPair}::${cleanNotes.toLowerCase()}`;
+    const combinedName = formatHalfAndHalfName(firstPizza.name, secondPizza.name);
+
+    setCartItems((prev) => {
+      const existingIdx = prev.findIndex((item) => item.key === key);
+      if (existingIdx !== -1) {
+        return prev.map((item, idx) =>
+          idx === existingIdx ? { ...item, quantity: item.quantity + 1 } : item
+        );
+      }
+      return [
+        ...prev,
+        {
+          key,
+          productId: firstPizza.id,
+          productName: combinedName,
+          categoryName: 'Pizza Mitad y Mitad',
+          variantId: firstVariant.id,
+          variantName: firstVariant.name,
+          secondProductId: secondPizza.id,
+          secondProductName: secondPizza.name,
+          secondVariantId: secondVariant.id,
+          unitPrice,
+          quantity: 1,
+          notes: cleanNotes,
+        },
+      ];
+    });
+  };
+
   const handleUpdateQty = (key: string, delta: number) => {
     setCartItems((prev) =>
       prev
@@ -205,6 +250,7 @@ export default function App() {
           focusedCategorySlug={focusedCategorySlug}
           onClearFocusedCategory={() => setFocusedCategorySlug(null)}
           onAddToCart={handleAddToCart}
+          onAddHalfAndHalf={handleAddHalfAndHalfToCart}
           onOpenCart={() => setCartOpen(true)}
           onNavigateAdmin={() => handleNavigate('admin')}
         />

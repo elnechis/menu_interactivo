@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Check, MessageSquarePlus, Plus, Utensils, ZoomIn } from 'lucide-react';
+import { Check, MessageSquarePlus, PieChart, Plus, Utensils, ZoomIn } from 'lucide-react';
 import type { Product } from '../types/menu.ts';
 import { resolveProductImage } from '../utils/categoryImages.ts';
 import { formatCOP } from '../utils/format.ts';
+import { isHalfAndHalfEligiblePizza } from '../utils/pizza.ts';
 
 interface ProductCardProps {
   product: Product;
   showGlobalPhotos: boolean;
   onAddToCart: (product: Product, variantId: number | null, notes: string) => void;
   onPreviewImage: (product: Product, imageUrl: string) => void;
+  onOpenHalfAndHalf?: (product: Product, variantId: number | null) => void;
 }
 
 export function ProductCard({
@@ -16,6 +18,7 @@ export function ProductCard({
   showGlobalPhotos,
   onAddToCart,
   onPreviewImage,
+  onOpenHalfAndHalf,
 }: ProductCardProps) {
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(
     product.hasVariants && product.variants.length > 0 ? product.variants[0].id : null
@@ -32,6 +35,7 @@ export function ProductCard({
   const displayPrice = activeVariant ? activeVariant.price : product.price;
   const shouldShowPhoto = showGlobalPhotos && product.showPhoto;
   const resolvedImageUrl = resolveProductImage(product);
+  const canHalfAndHalf = isHalfAndHalfEligiblePizza(product) && Boolean(onOpenHalfAndHalf);
 
   const handleAdd = () => {
     onAddToCart(product, activeVariant ? activeVariant.id : null, noteText.trim());
@@ -124,6 +128,18 @@ export function ProductCard({
             <span className="tabular-nums font-semibold text-sm sm:text-base text-espresso min-w-[4.75rem] text-right">
               {formatCOP(displayPrice)}
             </span>
+
+            {canHalfAndHalf && onOpenHalfAndHalf && (
+              <button
+                type="button"
+                onClick={() => onOpenHalfAndHalf(product, activeVariant ? activeVariant.id : null)}
+                title="Combinar mitad de este sabor con otro sabor diferente"
+                className="inline-flex items-center justify-center gap-1 px-2.5 min-h-10 text-xs font-medium rounded-lg border border-kraft/25 text-espresso hover:border-tomato hover:text-tomato transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <PieChart className="w-3.5 h-3.5 shrink-0" />
+                <span>Mitad y mitad</span>
+              </button>
+            )}
 
             <button
               type="button"
