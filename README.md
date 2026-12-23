@@ -2,6 +2,15 @@
 
 Aplicación web responsive para pedidos en línea vía WhatsApp (`304 5910252`) con menú en acordeón, fotografías configurables por plato y a nivel general, observaciones por producto y por pedido, tres modalidades (**Domicilio**, **Para recoger** y **Para la mesa**) y panel administrativo protegido en `/admin`.
 
+## Cómo Funciona el Menú
+
+![Funcionamiento del Menú — Juancho Pizza & Tradición](src/assets/images/infografia_menu_juancho_final_1797988775304.jpg)
+
+1. **Menú en acordeón:** 10 categorías organizadas para abrir una a la vez con desplazamiento automático al inicio, buscador instantáneo y miniaturas cuadradas ampliables.
+2. **Personaliza tu plato:** Selector rápido de tamaño (`Small`, `Medium`, `Large`) y observaciones individuales o generales del pedido sin necesidad de registro.
+3. **Modalidad y pago:** Soporte completo para **Domicilio** (tarifas por zona), **Para recoger** (hora estimada) o **Para la mesa**, con pago en **Efectivo** (cálculo de cambio), **Nequi**, **Daviplata** o **Datáfono**.
+4. **WhatsApp y Panel `/admin`:** Envío directo del pedido formateado al WhatsApp **304 5910252** y gestión completa en `/admin` (pedidos, precios, categorías, zonas y visibilidad de fotografías) con persistencia en MySQL.
+
 ---
 
 ## Guía Paso a Paso: Despliegue en Subdominio de Hostinger con MySQL y GitHub Automático
